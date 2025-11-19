@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<http:request-config name="HTTP_Request_configuration" doc:name="HTTP Request configuration" doc:id="83b3b289-3db1-49d4-8247-4749ea6c292d" />
+	<flow name="get-order-flow" doc:id="841b46fc-51fa-4f7c-a8f7-81a583c3f599" >
+		<!-- [STUDIO:"Listener"]<http:listener doc:name="Listener" doc:id="22b48ca7-01b0-4f26-b3aa-683c8b0f498a" config-ref="HTTP_Listener_config"/> [STUDIO] -->
+		<set-variable value="#[message.attributes.uriParams.id]" doc:name="orderId" doc:id="70f240b8-9ae8-4836-a5dd-67b9668e5447" variableName="orderId"/>
+		<http:request method="GET" doc:name="requestToMySqlSapi" doc:id="df392381-6f00-475d-8dd7-a506b213f287" config-ref="HTTP_Request_configuration" path="/end">
+			<http:body ><![CDATA[#[vars.orderId]]]></http:body>
+		</http:request>
+		<ee:transform doc:name="Transform Message" doc:id="a7906287-8a19-4abd-9f05-bc7f0c4f9cff" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="49c598f7-e2ab-408f-94c8-eecaa403d45c" message="#[payload]"/>
+	</flow>
+	<flow name="get-orderIdStatus-flow" doc:id="3b896d17-14fb-49ca-b8a6-b4826db579c0" >
+		<set-variable value="#[message.attributes.uriParams.id]" doc:name="orderId" doc:id="8b6ab037-5968-4533-8540-6af543ec918e" variableName="orderId" />
+		<http:request method="GET" doc:name="requestToMySqlSapi" doc:id="9cd43991-bd4a-4ae0-8721-5a8a29d03fa5" config-ref="HTTP_Request_configuration" path="/end" >
+			<http:body ><![CDATA[#[vars.orderId]]]></http:body>
+		</http:request>
+		<ee:transform doc:name="Transform Message" doc:id="65e7c825-65bd-4c02-8461-6ae7ccdd215f" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="3c48f9d3-be05-4bff-ab39-3324b296df4f" message="#[payload]" />
+	</flow>
+	<flow name="post-order-flow" doc:id="db3ce513-9a29-428f-888c-f96a30391a8f" >
+		<ee:transform doc:name="Transform Message" doc:id="c036c207-3b32-40d4-9318-ddfa6d30ae32" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	customerId: payload.customerId,
+	currency: payload.currency,
+	items: payload.items map ( item , indexOfItem ) -> {
+		productId: item.productId,
+		quantity: item.quantity,
+		unitPrice: item.unitPrice
+	}
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<http:request method="GET" doc:name="requestToOrderPapi" doc:id="9f76ea15-3807-4515-9dda-beade5168c44" config-ref="HTTP_Request_configuration" path="/end" />
+		<ee:transform doc:name="Transform Message" doc:id="72f0c1bd-1055-42a5-a3a2-92efa83d4a94" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="a5c7c84b-8731-43e2-b4b1-a3afb18f3360" message="#[payload]" />
+	</flow>
+	<flow name="delete-order-flow" doc:id="2e00f82b-d9c1-4018-a3a0-33f8d2af110a" >
+		<set-variable value="#[message.attributes.uriParams.id]" doc:name="orderId" doc:id="01a30d0a-c3eb-4b3e-a93c-009ea2f41f25" variableName="orderId" />
+		<http:request method="GET" doc:name="requestToMySqlSapi" doc:id="cc032963-8fa1-427f-9317-0233f2b265fd" config-ref="HTTP_Request_configuration" path="/end" >
+			<http:body ><![CDATA[#[vars.orderId]]]></http:body>
+		</http:request>
+		<ee:transform doc:name="Transform Message" doc:id="160dc14a-41f1-4c86-981a-1be6a12f99f1" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="965e243f-974a-4372-8585-8cc39c1c7062" message="#[payload]" />
+	</flow>
+</mule>
